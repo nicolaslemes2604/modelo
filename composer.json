@@ -1,11 +1,11 @@
 {
-  "name": "fabio3268/inf-3at-2025",
-  "description": "Estrutura básica de uma aplicação MVC",
+  "name": "nicolaslemes2604/modelo",
+  "description": "Projeto de informatização para bibliotecas e livrarias",
   "minimum-stability": "stable",
   "authors": [
     {
-      "name": "Fábio Santos",
-      "email": "fabiosantos@ifsul.edu.br",
+      "name": "Nicolas Pereira",
+      "email": "nicolaslemes2004@gmail.com",
       "homepage": "https://www.ifsul.edu.br",
       "role": "Developer"
     }
@@ -21,6 +21,6 @@
   "require": {
     "php": ">=8.1",
     "coffeecode/router" : "2.0.2",
-    "firebase/php-jwt": "v6.11.1"
+    "firebase/php-jwt": "^7.0"
   }
 }
