@@ -2,7 +2,7 @@
 
 ob_start();
 
-require  __DIR__ . "/../vendor/autoload.php";
+require __DIR__ . "/../vendor/autoload.php";
 
 // os headers abaixo são necessários para permitir o acesso a API por clientes externos ao domínio
 header("Access-Control-Allow-Origin: *");
@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 use CoffeeCode\Router\Router;
 
-$route = new Router("http://localhost:8080/inf-3at-2025/api",":");
+$route = new Router("http://localhost/virtus/api", ":");
 
 $route->namespace("Source\WebService");
 
@@ -32,7 +32,7 @@ $route->get("/", "Users:listUsers");
 //http://localhost:8080/inf-3at-2025/api/users/id/2
 $route->get("/id/{id}", "Users:listUserById");
 $route->get("/id/", "Users:listUserById");
-//http://localhost:8080/inf-3at-2025/api/users/add
+//http://localhost:8080/inf-3at-2025/api/u
 $route->post("/add", "Users:createUser");
 //http://localhost:8080/inf-3at-2025/api/users
 $route->put("/update", "Users:updateUser");

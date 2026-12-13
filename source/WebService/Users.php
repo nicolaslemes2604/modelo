@@ -7,19 +7,40 @@ use Source\Core\JWTToken;
 
 class Users extends Api
 {
-    public function listUsers (): void
+    public function listUsers(): void
     {
         $users = new User();
-        //var_dump($users->findAll());
         $this->call(200, "success", "Lista de usuários", "success")
             ->back($users->findAll());
+    }
+
+    public function listUserById(array $data): void
+    {
+
+        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
+            $this->call(400, "bad_request", "ID inválido", "error")->back();
+            return;
+        }
+
+        $user = new User();
+        $result = $user->findById($data['id']);
+
+        if (!$result) {
+            $this->call(404, "not_found", "User not found", "error")->back();
+            return;
+        }
+
+        $this->call(200, "success", "Encontrado com sucesso", "success")->back([
+            "name" => $result["name"],
+            "email" => $result["email"]
+        ]);
     }
 
     public function createUser(array $data)
     {
 
         // verifica se os dados estão preenchidos
-        if(in_array("", $data)){
+        if (in_array("", $data)) {
             $this->call(400, "bad_request", "Dados inválidos", "error")->back();
             return;
         }
@@ -32,7 +53,7 @@ class Users extends Api
             $data["password"] ?? null
         );
 
-        if(!$user->insert()){
+        if (!$user->insert()) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
             return;
         }
@@ -48,43 +69,18 @@ class Users extends Api
 
     }
 
-    public function listUserById (array $data): void
-    {
-
-        if(!isset($data["id"])) {
-            $this->call(400, "bad_request", "ID inválido", "error")->back();
-            return;
-        }
-
-        if(!filter_var($data["id"], FILTER_VALIDATE_INT)) {
-            $this->call(400, "bad_request", "ID inválido", "error")->back();
-            return;
-        }
-
-        $user = new User();
-        if(!$user->findById($data["id"])){
-            $this->call(200, "success", "Usuário não encontrado", "error")->back();
-            return;
-        }
-        $response = [
-            "name" => $user->getName(),
-            "email" => $user->getEmail()
-        ];
-        $this->call(200, "success", "Encontrado com sucesso", "success")->back($response);
-    }
-
-    public function deleteUser (array $data): void
+    public function deleteUser(array $data): void
     {
         $this->auth();
         $this->call(200, "success", "Usuário excluído com sucesso", "success")
             ->back($data);
     }
 
-    public function updateUser (array $data): void
+    public function updateUser(array $data): void
     {
         $this->auth();
         var_dump($data);
-        var_dump( $this->userAuth);
+        var_dump($this->userAuth);
         var_dump($this->userAuth->name, $this->userAuth->email);
     }
 
@@ -98,12 +94,12 @@ class Users extends Api
 
         $user = new User();
 
-        if(!$user->findByEmail($data["email"])){
+        if (!$user->findByEmail($data["email"])) {
             $this->call(401, "unauthorized", "Usuário não encontrado", "error")->back();
             return;
         }
 
-        if(!password_verify($data["password"], $user->getPassword())){
+        if (!password_verify($data["password"], $user->getPassword())) {
             $this->call(401, "unauthorized", "Senha inválida", "error")->back();
             return;
         }

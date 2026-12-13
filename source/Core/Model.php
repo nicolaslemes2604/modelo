@@ -1,6 +1,6 @@
 <?php
 
-namespace source\Core;
+namespace Source\Core;
 
 use Source\Core\Connect;
 use PDO;
@@ -38,18 +38,18 @@ abstract class Model
         try {
             $stmt = Connect::getInstance()->prepare($sql);
             foreach ($values as $column => $value) {
-                if(is_null($value)){
+                if (is_null($value)) {
                     $stmt->bindValue($column, 'NULL', PDO::PARAM_NULL);
                     continue;
                 }
-                if(is_int($value)) {
+                if (is_int($value)) {
                     $stmt->bindValue($column, $value, PDO::PARAM_INT);
                     continue;
                 }
                 $stmt->bindValue($column, $value);
 
             }
-            if(!$stmt->execute()){
+            if (!$stmt->execute()) {
                 return false;
             }
             $id = Connect::getInstance()->lastInsertId();
@@ -62,7 +62,7 @@ abstract class Model
         }
     }
 
-    public function updateById (): bool
+    public function updateById(): bool
     {
         $reflection = new ReflectionClass($this);
         $properties = $reflection->getProperties();
@@ -85,9 +85,9 @@ abstract class Model
         try {
             $stmt = Connect::getInstance()->prepare($sql);
             foreach ($values as $column => $value) {
-                if(is_null($value)){
+                if (is_null($value)) {
                     $stmt->bindValue($column, 'NULL', PDO::PARAM_NULL);
-                } else if(is_int($value)) {
+                } else if (is_int($value)) {
                     $stmt->bindValue($column, $value, PDO::PARAM_INT);
                 } else {
                     $stmt->bindValue($column, $value, PDO::PARAM_STR);
@@ -105,44 +105,31 @@ abstract class Model
     {
         try {
             $stmt = Connect::getInstance()->query("SELECT * FROM {$this->table}");
-            return $stmt->fetchAll();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             $this->errorMessage = "Erro ao inserir o registro: {$e->getMessage()}";
             return [];
         }
     }
 
-    public function findById (int $id): bool
+    public function findById(int $id): ?array
     {
         try {
-            $stmt = Connect::getInstance()
-                ->prepare("SELECT * FROM {$this->table} WHERE id = :id");
-            $stmt->bindValue("id",$id);
+            $stmt = Connect::getInstance()->prepare("SELECT * FROM {$this->table} WHERE id_user = :id");
+            $stmt->bindParam(":id", $id);
             $stmt->execute();
-            $result = $stmt->fetch();
-            if (!$result) {
-                return false;
-            }
-            $reflection = new ReflectionClass($this);
-            foreach ($result as $column => $value) {
-                if ($reflection->hasProperty($column)) {
-                    $property = $reflection->getProperty($column);
-                    $property->setAccessible(true);
-                    $property->setValue($this, $value);
-                }
-            }
-            return true;
+            return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         } catch (PDOException $e) {
             $this->errorMessage = "Erro ao inserir o registro: {$e->getMessage()}";
-            return false;
+            return [];
         }
     }
 
-    public function deleteById (int $id): bool
+    public function deleteById(int $id): bool
     {
         try {
             $stmt = Connect::getInstance()->prepare("DELETE FROM {$this->table} WHERE id = :id");
-            $stmt->bindParam("id",$id);
+            $stmt->bindParam("id", $id);
             $stmt->execute();
             if ($stmt->rowCount() == 0) {
                 return false;
@@ -154,7 +141,7 @@ abstract class Model
         }
     }
 
-    public function getErrorMessage (): ?string
+    public function getErrorMessage(): ?string
     {
         return $this->errorMessage;
     }

@@ -9,9 +9,9 @@ use \Exception;
 
 class JWTToken
 {
-    private $secretKey = "sequencia_que_ninguém_conhece";
+    private $secretKey = "sequencia_desconhecida";
     private $headerJWT = "HS512";
-    private $url = "http://localhost:8080/inf-3at-2025";
+    private $url = "http://localhost:8080/virtus";
 
     public function create($payLoad): string
     {

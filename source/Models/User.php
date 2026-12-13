@@ -4,11 +4,13 @@ namespace Source\Models;
 
 use Source\Core\Connect;
 use Source\Core\Model;
+use PDO;
 
 class User extends Model
 {
+    protected $table;
     protected $id;
-    protected $idType;
+    protected $id_user_type;
     protected $name;
     protected $email;
     protected $password;
@@ -16,16 +18,15 @@ class User extends Model
 
     public function __construct(
         int $id = null,
-        int $idType = null,
+        int $id_user_type = null,
         string $name = null,
         string $email = null,
         string $password = null,
         string $photo = null
-    )
-    {
-        $this->table = "users";
+    ) {
+        $this->table = 'users';
         $this->id = $id;
-        $this->idType = $idType;
+        $this->id_user_type = $id_user_type;
         $this->name = $name;
         $this->email = $email;
         $this->password = $password;
@@ -42,14 +43,14 @@ class User extends Model
         $this->id = $id;
     }
 
-    public function getIdType(): ?int
+    public function getid_user_type(): ?int
     {
-        return $this->idType;
+        return $this->id_user_type;
     }
 
-    public function setIdType(?int $idType): void
+    public function setid_user_type(?int $id_user_type): void
     {
-        $this->idType = $idType;
+        $this->id_user_type = $id_user_type;
     }
 
     public function getName(): ?string
@@ -92,11 +93,12 @@ class User extends Model
         $this->photo = $photo;
     }
 
-    public function login () {
+    public function login()
+    {
         echo "Olá, {$this->name}! Você está logado!";
     }
 
-    public function insert (): bool
+    public function insert(): bool
     {
 
         if (!filter_var($this->email, FILTER_VALIDATE_EMAIL)) {
@@ -116,7 +118,7 @@ class User extends Model
 
         $this->password = password_hash($this->password, PASSWORD_DEFAULT);
 
-        if(!parent::insert()){
+        if (!parent::insert()) {
             $this->errorMessage = "Erro ao inserir o registro: {$this->getErrorMessage()}";
             return false;
         }
@@ -124,7 +126,7 @@ class User extends Model
         return true;
     }
 
-    public function findByEmail (string $email): bool
+    public function findByEmail(string $email): bool
     {
         $sql = "SELECT * FROM users WHERE email = :email";
         $stmt = Connect::getInstance()->prepare($sql);
@@ -137,7 +139,7 @@ class User extends Model
                 return false;
             }
             $this->id = $result->id;
-            $this->idType = $result->idType;
+            $this->id_user_type = $result->id_user_type;
             $this->name = $result->name;
             $this->email = $result->email;
             $this->password = $result->password;
