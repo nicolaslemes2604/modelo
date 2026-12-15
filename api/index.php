@@ -27,16 +27,16 @@ $route->group("/users");
 
 $route->post("/login", "Users:login");
 
-//http://localhost:8080/inf-3at-2025/api/users/
+//http://localhost/virtus/api/users/
 $route->get("/", "Users:listUsers");
-//http://localhost:8080/inf-3at-2025/api/users/id/2
+//http://localhost/virtus/api/users/id/38
 $route->get("/id/{id}", "Users:listUserById");
 $route->get("/id/", "Users:listUserById");
-//http://localhost:8080/inf-3at-2025/api/u
+//http://localhost/virtus/api/users/add
 $route->post("/add", "Users:createUser");
-//http://localhost:8080/inf-3at-2025/api/users
-$route->put("/update", "Users:updateUser");
-http://localhost:8080/inf-3at-2025/api/users/delete/id/38
+//http://localhost/virtus/api/users/update/id/38
+$route->put("/update/id/{id}", "Users:updateUser");
+http://localhost/virtus/api/users/delete/id/38
 $route->delete("/delete/id/{id}", "Users:deleteUser");
 
 $route->group("null");

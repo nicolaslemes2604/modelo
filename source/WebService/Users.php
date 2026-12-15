@@ -10,8 +10,13 @@ class Users extends Api
     public function listUsers(): void
     {
         $users = new User();
+        $result = $users->findAll();
+        foreach ($result as &$user) {
+            unset($user["password"]);
+        }
+        unset($user);
         $this->call(200, "success", "Lista de usuários", "success")
-            ->back($users->findAll());
+            ->back($result);
     }
 
     public function listUserById(array $data): void
@@ -39,29 +44,34 @@ class Users extends Api
     public function createUser(array $data)
     {
 
-        // verifica se os dados estão preenchidos
-        if (in_array("", $data)) {
-            $this->call(400, "bad_request", "Dados inválidos", "error")->back();
-            return;
+        $required = ["name", "email", "password"];
+
+        foreach ($required as $field) {
+            if (!isset($data[$field]) || trim((string) $data[$field]) === "") {
+                $this->call(400, "bad_request", "Campo obrigatório: {$field}", "error")->back();
+                return;
+            }
         }
 
         $user = new User(
-            null,
-            $data["idType"] ?? null,
-            $data["name"] ?? null,
-            $data["email"] ?? null,
-            $data["password"] ?? null
+            id_user_type: User::TYPE_COMMON,
+            name: $data["name"],
+            email: $data["email"],
+            password: $data["password"],
+            photo: $data["photo"] ?? null,
+            phone: $data["phone"] ?? null
         );
 
         if (!$user->insert()) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
             return;
         }
-        // montar $response com as informações necessárias para mostrar no front
+
         $response = [
             "name" => $user->getName(),
             "email" => $user->getEmail(),
-            "photo" => $user->getPhoto()
+            "photo" => $user->getPhoto(),
+            "phone" => $user->getphone()
         ];
 
         $this->call(201, "created", "Usuário criado com sucesso", "success")
@@ -69,19 +79,80 @@ class Users extends Api
 
     }
 
-    public function deleteUser(array $data): void
+    public function deleteUser(?array $data): void
     {
         $this->auth();
+        $auth = $this->userAuth;
+
+        $isAdmin = $auth->id_user_type == User::TYPE_ADMIN;
+        $isSelf = $auth->id == $data["id"];
+
+        if (!$isAdmin && !$isSelf) {
+            $this->call(403, "forbidden", "Você não tem permissão para excluir usuários", "error")->back();
+            return;
+        }
+
+        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
+            $this->call(400, "bad_request", "ID inválido", "error")->back();
+            return;
+        }
+
+        $user = new User();
+        $result = $user->deleteById($data['id']);
+        if (!$result) {
+            $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
+            return;
+        }
+
         $this->call(200, "success", "Usuário excluído com sucesso", "success")
-            ->back($data);
+            ->back();
     }
 
     public function updateUser(array $data): void
     {
-        $this->auth();
-        var_dump($data);
-        var_dump($this->userAuth);
-        var_dump($this->userAuth->name, $this->userAuth->email);
+        //$this->auth();
+        $allowed = ["name", "photo", "phone"];
+        $fields = [];
+
+        foreach ($allowed as $field) {
+            if (!isset($data[$field])) {
+                continue;
+            }
+
+            $value = trim((string) $data[$field]);
+            if ($value === "") {
+                continue;
+            }
+
+            $fields[$field] = $value;
+        }
+
+        if (empty($fields)) {
+            $this->call(400, "bad_request", "Nenhum campo para atualizar", "error")->back();
+            return;
+        }
+
+        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
+            $this->call(400, "bad_request", "ID inválido", "error")->back();
+            return;
+        }
+
+        $user = new User(
+            id: $data["id"],
+            name: $data["name"] ?? null,
+            photo: $data["photo"] ?? null,
+            phone: $data["phone"] ?? null
+        );
+
+        $result = $user->updateById();
+
+        if (!$result) {
+            $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
+            return;
+        }
+
+        $this->call(200, "success", "Salvo com sucesso", "success")
+            ->back();
     }
 
     public function login(array $data): void
@@ -107,10 +178,12 @@ class Users extends Api
         // Gerar o token JWT
         $jwt = new JWTToken();
         $token = $jwt->create([
+            "id" => $user->getId(),
             "email" => $user->getEmail(),
             "name" => $user->getName(),
             "photo" => $user->getPhoto(),
-            "rule" => $user->getIdType()
+            "phone" => $user->getPhone(),
+            "id_user_type" => $user->getid_user_type()
         ]);
 
         // Retornar o token JWT na resposta
@@ -119,9 +192,11 @@ class Users extends Api
                 "token" => $token,
                 "user" => [
                     "id" => $user->getId(),
+                    "id_user_type" => $user->getid_user_type(),
                     "name" => $user->getName(),
                     "email" => $user->getEmail(),
-                    "photo" => $user->getPhoto()
+                    "photo" => $user->getPhoto(),
+                    "phone" => $user->getPhone()
                 ]
             ]);
 

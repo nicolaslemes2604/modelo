@@ -1,15 +1,17 @@
 <?php
 
-namespace Source\Models\Store;
+namespace Source\Models\Collection;
 
 use Source\Core\Model;
 
-class Product extends Model
+class Book extends Model
 {
     private $id;
     private $idCategory;
     private $name;
-    private $price;
+    private $title;
+    private $author;
+    private $isbn;
 
     public function __construct(
         int $id = NULL,

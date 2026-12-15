@@ -94,6 +94,7 @@ abstract class Model
                 }
             }
             return $stmt->execute();
+
         } catch (PDOException $e) {
             $this->errorMessage = "Erro ao inserir o registro: {$e->getMessage()}";
             return false;
@@ -101,11 +102,11 @@ abstract class Model
 
     }
 
-    public function findAll(): array
+    public function findAll(): ?array
     {
         try {
             $stmt = Connect::getInstance()->query("SELECT * FROM {$this->table}");
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: null;
         } catch (PDOException $e) {
             $this->errorMessage = "Erro ao inserir o registro: {$e->getMessage()}";
             return [];
@@ -115,7 +116,7 @@ abstract class Model
     public function findById(int $id): ?array
     {
         try {
-            $stmt = Connect::getInstance()->prepare("SELECT * FROM {$this->table} WHERE id_user = :id");
+            $stmt = Connect::getInstance()->prepare("SELECT * FROM {$this->table} WHERE id = :id");
             $stmt->bindParam(":id", $id);
             $stmt->execute();
             return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
@@ -129,9 +130,10 @@ abstract class Model
     {
         try {
             $stmt = Connect::getInstance()->prepare("DELETE FROM {$this->table} WHERE id = :id");
-            $stmt->bindParam("id", $id);
+            $stmt->bindParam(":id", $id);
             $stmt->execute();
             if ($stmt->rowCount() == 0) {
+                $this->errorMessage = "Usuário já excluído";
                 return false;
             }
             return true;

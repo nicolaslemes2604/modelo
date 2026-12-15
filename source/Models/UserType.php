@@ -2,23 +2,23 @@
 
 namespace Source\Models;
 
-class Type
+class UserType
 {
     private $id;
     private $description;
 
-    public function __construct (int $id = null, string $description = null)
+    public function __construct(int $id = null, string $description = null)
     {
         $this->id = $id;
         $this->description = $description;
     }
 
-    public function getId (): ?int
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function setId (?int $id): void
+    public function setId(?int $id): void
     {
         $this->id = $id;
     }
@@ -33,5 +33,9 @@ class Type
         $this->description = $description;
     }
 
+    public function getUserTypeById(?string $data): UserType
+    {
+
+    }
 
 }

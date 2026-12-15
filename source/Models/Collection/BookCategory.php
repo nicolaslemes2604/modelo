@@ -1,10 +1,10 @@
 <?php
 
-namespace Source\Models\Store;
+namespace Source\Models\Collection;
 
 use Source\Core\Model;
 
-class ProductCategory extends Model
+class BookCategory extends Model
 {
     private $id;
     private $name;
@@ -12,8 +12,7 @@ class ProductCategory extends Model
     public function __construct(
         int $id = NULL,
         string $name = NULL
-    )
-    {
+    ) {
         $this->table = "products_categories";
         $this->id = $id;
         $this->name = $name;

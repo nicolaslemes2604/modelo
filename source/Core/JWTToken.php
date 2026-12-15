@@ -9,23 +9,23 @@ use \Exception;
 
 class JWTToken
 {
-    private $secretKey = "sequencia_desconhecida";
+    private $secretKey = "f59f7210be3a8af96c40f0b59d3cdaae1743232181f360d022bb8862663b93f8";
     private $headerJWT = "HS512";
-    private $url = "http://localhost:8080/virtus";
+    private $url = "http://localhost/virtus";
 
     public function create($payLoad): string
     {
-        $tokenId    = base64_encode(random_bytes(16));
-        $issuedAt   = new DateTimeImmutable();
-        $expire     = $issuedAt->modify('+90 minutes')->getTimestamp(); // 60 minutos
+        $tokenId = base64_encode(random_bytes(16));
+        $issuedAt = new DateTimeImmutable();
+        $expire = $issuedAt->modify('+90 minutes')->getTimestamp(); // 60 minutos
 
         // Create the token as an array
         $data = [
-            'iat'  => $issuedAt->getTimestamp(), // Issued at: time when the token was generated
-            'jti'  => $tokenId,                  // Json Token Id: an unique identifier for the token
-            'iss'  => $this->url,                // Issuer
-            'nbf'  => $issuedAt->getTimestamp(), // Not before
-            'exp'  => $expire,                   // Expire
+            'iat' => $issuedAt->getTimestamp(), // Issued at: time when the token was generated
+            'jti' => $tokenId,                  // Json Token Id: an unique identifier for the token
+            'iss' => $this->url,                // Issuer
+            'nbf' => $issuedAt->getTimestamp(), // Not before
+            'exp' => $expire,                   // Expire
             'data' => $payLoad
         ];
 
@@ -37,15 +37,14 @@ class JWTToken
         );
     }
 
-    public function decode($token): bool | object
+    public function decode($token): bool|object
     {
         try {
             $token = JWT::decode($token, new Key($this->secretKey, $this->headerJWT));
             $now = new DateTimeImmutable();
             $serverName = $this->url;
 
-            if ($token->iss !== $serverName || $token->nbf > $now->getTimestamp() || $token->exp < $now->getTimestamp())
-            {
+            if ($token->iss !== $serverName || $token->nbf > $now->getTimestamp() || $token->exp < $now->getTimestamp()) {
                 return false;
             }
             return $token;
