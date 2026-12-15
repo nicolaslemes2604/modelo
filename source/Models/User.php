@@ -5,6 +5,7 @@ namespace Source\Models;
 use Source\Core\Connect;
 use Source\Core\Model;
 use PDO;
+use PDOException;
 
 class User extends Model
 {

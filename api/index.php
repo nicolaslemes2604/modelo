@@ -3,6 +3,7 @@
 ob_start();
 
 require __DIR__ . "/../vendor/autoload.php";
+Source\Core\Eloquent::boot();
 
 // os headers abaixo são necessários para permitir o acesso a API por clientes externos ao domínio
 header("Access-Control-Allow-Origin: *");
@@ -36,7 +37,7 @@ $route->get("/id/", "Users:listUserById");
 $route->post("/add", "Users:createUser");
 //http://localhost/virtus/api/users/update/id/38
 $route->put("/update/id/{id}", "Users:updateUser");
-http://localhost/virtus/api/users/delete/id/38
+//http://localhost/virtus/api/users/delete/id/38
 $route->delete("/delete/id/{id}", "Users:deleteUser");
 
 $route->group("null");
