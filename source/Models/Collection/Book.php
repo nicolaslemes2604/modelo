@@ -16,15 +16,13 @@ class Book extends Model
     public function __construct(
         int $id = NULL,
         int $idCategory = NULL,
-        string $name = NULL,
-        float $price = NULL
+        string $name = NULL
     )
     {
         $this->table = "products";
         $this->id = $id;
         $this->idCategory = $idCategory;
         $this->name = $name;
-        $this->price = $price;
     }
 
     public function getId(): ?int
@@ -57,14 +55,5 @@ class Book extends Model
         $this->name = $name;
     }
 
-    public function getPrice(): ?float
-    {
-        return $this->price;
-    }
-
-    public function setPrice(?float $price): void
-    {
-        $this->price = $price;
-    }
 
 }

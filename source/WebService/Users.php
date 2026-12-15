@@ -3,6 +3,7 @@
 namespace Source\WebService;
 
 use Source\Models\User;
+use Source\Models\ValueObjects\UserType;
 use Source\Core\JWTToken;
 
 class Users extends Api
@@ -84,7 +85,7 @@ class Users extends Api
         $this->auth();
         $auth = $this->userAuth;
 
-        $isAdmin = $auth->id_user_type == User::TYPE_ADMIN;
+        $isAdmin = UserType::fromId($auth->id_user_type)->isAdmin();
         $isSelf = $auth->id == $data["id"];
 
         if (!$isAdmin && !$isSelf) {
