@@ -17,28 +17,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 use CoffeeCode\Router\Router;
+$route = new Router("http://localhost/virtus/", ":");
 
-$route = new Router("http://localhost/virtus/api", ":");
+$route->namespace("Source\Controllers");
+
+$route->get("/login", "Auth:login");
+$route->get("/home", "Auth:home");
+$route->get("/adm/home", "Auth:admHome");
 
 $route->namespace("Source\WebService");
-
-/* USERS */
-
-$route->group("/users");
+$route->group("api/users");
 
 $route->post("/login", "Users:login");
-
-//http://localhost/virtus/api/users/
 $route->get("/", "Users:listUsers");
-//http://localhost/virtus/api/users/id/38
 $route->get("/id/{id}", "Users:listUserById");
 $route->get("/id/", "Users:listUserById");
-//http://localhost/virtus/api/users/add
 $route->post("/add", "Users:createUser");
-//http://localhost/virtus/api/users/update/id/38
 $route->put("/update/id/{id}", "Users:updateUser");
-//http://localhost/virtus/api/users/delete/id/38
 $route->delete("/delete/id/{id}", "Users:deleteUser");
+
+$route->group("api/books");
+
+$route->get("/", "Books:listBooks");
+$route->get("/{name}", "Books:listBooks");
+$route->get("/id/{id}", "Books:listBookById");
+$route->get("/id/", "Books:listBookById");
+$route->post("/add", "Books:createBook");
+$route->put("/id/{id}", "Books:updateBook");
+$route->delete("/", "Books:deleteBook");
+
+$route->group("api/categories");
+
+$route->get("/", "Categories:listCategories");
+$route->get("/{name}", "Categories:listCategoryById");
+$route->get("/id/{id}", "Categories:listCategoryById");
+$route->get("/id/", "Categories:listCategoryById");
+$route->post("/add", "Categories:createCategory");
+$route->put("/id/{id}", "Categories:updateCategory");
+$route->delete("/", "Categories:deleteCategory");
 
 $route->group("null");
 

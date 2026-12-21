@@ -1,0 +1,8 @@
+RewriteEngine On
+
+RewriteRule ^api/(.*)$ api/index.php?route=/api/$1 [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+RewriteRule ^(.*)$ api/index.php?route=/$1 [L,QSA]

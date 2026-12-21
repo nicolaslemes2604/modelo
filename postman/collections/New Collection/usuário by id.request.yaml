@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost/virtus/api/users/id/
+method: GET
+headers:
+  token: "{{json_web_token_1b1q}}"
+order: 1000

@@ -2,58 +2,65 @@
 
 namespace Source\Models\Collection;
 
-use Source\Core\Model;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Source\Models\Collection\Author;
+use Illuminate\Database\Capsule\Manager as Capsule;
 
 class Book extends Model
 {
-    private $id;
-    private $idCategory;
-    private $name;
-    private $title;
-    private $author;
-    private $isbn;
+    use SoftDeletes;
 
-    public function __construct(
-        int $id = NULL,
-        int $idCategory = NULL,
-        string $name = NULL
-    )
+    protected $fillable = [
+        'id_category',
+        'title',
+        'isbn',
+        'publisher',
+        'publication_year',
+        'edition',
+        'synopsis',
+    ];
+
+    public function createBook(array $data): bool
     {
-        $this->table = "products";
-        $this->id = $id;
-        $this->idCategory = $idCategory;
-        $this->name = $name;
+        if (empty($data)) {
+            return false;
+        }
+        $category = Categories::find((int) ($data['id_category'] ?? 0));
+
+        Capsule::connection()->transaction(function () use ($data, $category) {
+
+            $book = Book::create([
+                'title' => $data['title'],
+                'isbn' => $data['isbn'],
+                'synopsis' => $data['synopsis'],
+                'publisher' => $data['publisher'],
+                'publication_year' => $data['publication_year'],
+                'edition' => $data['edition']
+            ]);
+
+            $book->category()->associate($category);
+            $book->authors()->sync($data['authors']);
+            $book->save();
+
+        });
+
+        return true;
+
+    }
+    public function authors()
+    {
+        return $this->belongsToMany(
+            Author::class,
+            'book_authors',
+            'id_book',
+            'id_author'
+        );
     }
 
-    public function getId(): ?int
+    public function category()
     {
-        return $this->id;
+        return $this->belongsTo(Category::class, 'id_category');
     }
-
-    public function setId(?int $id): void
-    {
-        $this->id = $id;
-    }
-
-    public function getIdCategory(): ?int
-    {
-        return $this->idCategory;
-    }
-
-    public function setIdCategory(?int $idCategory): void
-    {
-        $this->idCategory = $idCategory;
-    }
-
-    public function getName(): ?string
-    {
-        return $this->name;
-    }
-
-    public function setName(?string $name): void
-    {
-        $this->name = $name;
-    }
-
 
 }

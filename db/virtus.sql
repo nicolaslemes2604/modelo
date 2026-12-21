@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1:3306
--- Tempo de geração: 13/12/2026 às 00:26
+-- Tempo de geração: 15/12/2026 às 18:41
 -- Versão do servidor: 8.0.42
 -- Versão do PHP: 8.2.18
 
@@ -142,26 +142,31 @@ CREATE TABLE IF NOT EXISTS `loans` (
 
 DROP TABLE IF EXISTS `users`;
 CREATE TABLE IF NOT EXISTS `users` (
-  `id_user` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
   `id_user_type` tinyint UNSIGNED NOT NULL,
   `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id_user`),
+  `photo` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
   UNIQUE KEY `uq_user_email` (`email`),
   KEY `idx_users_id_user_type` (`id_user_type`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Despejando dados para a tabela `users`
 --
 
-INSERT INTO `users` (`id_user`, `id_user_type`, `name`, `email`, `password_hash`, `phone`, `active`, `created_at`, `updated_at`) VALUES
-(1, 1, 'Nicolas Pereira', 'nicolaslemes2604@gmail.com', '1234', NULL, 1, '2026-12-13 00:26:03', '2026-12-13 00:26:03');
+INSERT INTO `users` (`id`, `id_user_type`, `name`, `email`, `password`, `phone`, `active`, `created_at`, `updated_at`, `photo`, `deleted_at`) VALUES
+(1, 1, 'Nicolas Pereira', 'nicolaslemes2604@gmail.com', '$2b$12$d.FnJ/34kevfWnvphHR56.50pPoCEAzpH2Pz1ACF/8EaoMIGEAL.2', NULL, 1, '2026-12-13 00:26:03', '2026-12-13 15:59:14', NULL, NULL),
+(8, 2, 'Lucas', 'nico@gmail.com', '$2y$10$jwwYBz7LVK5Le6qbgGyRqutP3Qhi5Zau2B7RXVv14Voj5Eefa13H.', '51995253292', 1, '2026-12-13 21:30:07', '2026-12-14 01:01:04', NULL, NULL),
+(9, 2, 'Pablo Pereira', 'pablo@gmail.com', '$2y$10$NMAxiAURkuI1dAZKt3VFl.H6NBF2oWFJMEsIzMyCBn.FpZhQoX/kK', NULL, 1, '2026-12-13 22:30:17', '2026-12-13 22:30:17', '', NULL),
+(10, 2, 'user', 'nicolas@gmail.com', '$2y$10$19xet/jsvdKvkXaxl5KYNuuHCQGZfBBKNXgS6IgpLixyLqfbRPlPa', NULL, 1, '2026-12-14 20:04:56', '2026-12-14 20:04:56', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -194,13 +199,6 @@ INSERT INTO `user_types` (`id_user_type`, `name`, `description`) VALUES
 --
 DROP VIEW IF EXISTS `vw_open_loans`;
 CREATE TABLE IF NOT EXISTS `vw_open_loans` (
-`accession_code` varchar(30)
-,`book_title` varchar(200)
-,`due_date` date
-,`id_loan` int unsigned
-,`is_overdue` int
-,`loan_date` datetime
-,`user_name` varchar(120)
 );
 
 -- --------------------------------------------------------
@@ -241,8 +239,8 @@ ALTER TABLE `copies`
 --
 ALTER TABLE `loans`
   ADD CONSTRAINT `fk_loan_copy` FOREIGN KEY (`id_copy`) REFERENCES `copies` (`id_copy`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  ADD CONSTRAINT `fk_loan_registered_by` FOREIGN KEY (`id_registered_by`) REFERENCES `users` (`id_user`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_loan_user` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON DELETE RESTRICT ON UPDATE CASCADE;
+  ADD CONSTRAINT `fk_loan_registered_by` FOREIGN KEY (`id_registered_by`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_loan_user` FOREIGN KEY (`id_user`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
 -- Restrições para tabelas `users`

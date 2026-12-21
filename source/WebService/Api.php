@@ -3,6 +3,7 @@
 namespace Source\WebService;
 
 use Source\Core\JWTToken;
+use Source\Models\ValueObjects\UserType;
 
 class Api
 {
@@ -41,7 +42,7 @@ class Api
 
     protected function auth(): void
     {
-        $token = $this->headers['token'] ?? null;
+        $token = $_COOKIE['token'] ?? null;
 
         if (!$token) {
             $this->call(401, "unauthorized", "Token não fornecido", "error")->back();
@@ -58,6 +59,16 @@ class Api
 
         $this->userAuth = $decoded->data;
 
+    }
+
+    protected function isAdmin(): bool
+    {
+        return UserType::fromId($this->userAuth->id_user_type)->isAdmin();
+    }
+
+    protected function isSelf(int $userId): bool
+    {
+        return $this->userAuth->id === $userId;
     }
 
 }

@@ -1,0 +1,4 @@
+$kind: http-request
+url: http://localhost/virtus/api/books/id/
+method: GET
+order: 2000

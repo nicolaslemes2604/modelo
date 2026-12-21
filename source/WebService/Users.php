@@ -3,6 +3,7 @@
 namespace Source\WebService;
 
 use Source\Models\User;
+use Source\Models\UserSoft;
 use Source\Models\ValueObjects\UserType;
 use Source\Core\JWTToken;
 
@@ -10,26 +11,33 @@ class Users extends Api
 {
     public function listUsers(): void
     {
-        $users = new User();
-        $result = $users->findAll();
-        foreach ($result as &$user) {
-            unset($user["password"]);
+        $isAdmin = $this->auth()->isAdmin();
+
+        if (!$isAdmin) {
+            $this->call(403, "forbidden", "You don't have permission to list users", "error")->back();
+            return;
         }
-        unset($user);
+        $result = User::all()->toArray();
+
         $this->call(200, "success", "Lista de usuários", "success")
             ->back($result);
     }
 
     public function listUserById(array $data): void
     {
+        $isAdmin = $this->auth()->isAdmin();
+        $id = $data['id'];
 
-        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
+        if (!$isAdmin) {
+            $this->call(403, "forbidden", "You don't have permission to list users", "error")->back();
+            return;
+        }
+        if (!isset($id) || !filter_var($id, FILTER_VALIDATE_INT)) {
             $this->call(400, "bad_request", "ID inválido", "error")->back();
             return;
         }
 
-        $user = new User();
-        $result = $user->findById($data['id']);
+        $result = User::find($id);
 
         if (!$result) {
             $this->call(404, "not_found", "User not found", "error")->back();
@@ -54,39 +62,34 @@ class Users extends Api
             }
         }
 
-        $user = new User(
-            id_user_type: User::TYPE_COMMON,
-            name: $data["name"],
-            email: $data["email"],
-            password: $data["password"],
-            photo: $data["photo"] ?? null,
-            phone: $data["phone"] ?? null
-        );
+        $user = new User();
+
+        $user->id_user_type = $data['id_user_type'];
+        $user->name = $data['name'];
+        $user->email = $data['email'];
+        $user->password = $data['password'];
 
         if (!$user->insert()) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
             return;
         }
 
-        $response = [
-            "name" => $user->getName(),
-            "email" => $user->getEmail(),
-            "photo" => $user->getPhoto(),
-            "phone" => $user->getphone()
-        ];
-
         $this->call(201, "created", "Usuário criado com sucesso", "success")
-            ->back($response);
+            ->back();
 
     }
 
     public function deleteUser(?array $data): void
     {
-        $this->auth();
-        $auth = $this->userAuth;
+        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
+            $this->call(400, "bad_request", "ID inválido", "error")->back();
+            return;
+        }
 
-        $isAdmin = UserType::fromId($auth->id_user_type)->isAdmin();
-        $isSelf = $auth->id == $data["id"];
+
+        $isAdmin = $this->auth()->isAdmin();
+
+        $isSelf = $this->isSelf($data["id"]);
 
         if (!$isAdmin && !$isSelf) {
             $this->call(403, "forbidden", "Você não tem permissão para excluir usuários", "error")->back();
@@ -98,8 +101,8 @@ class Users extends Api
             return;
         }
 
-        $user = new User();
-        $result = $user->deleteById($data['id']);
+        $user = User::where('id', $data['id'])->first();
+        $result = $user->delete();
         if (!$result) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
             return;
@@ -111,9 +114,20 @@ class Users extends Api
 
     public function updateUser(array $data): void
     {
-        //$this->auth();
+        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
+            $this->call(400, "bad_request", "ID inválido", "error")->back();
+            return;
+        }
+
         $allowed = ["name", "photo", "phone"];
         $fields = [];
+
+        $isAdmin = $this->auth()->isAdmin();
+
+        if (!$isAdmin) {
+            $this->call(403, "forbidden", "Você não tem permissão para atualizar", "error")->back();
+            return;
+        }
 
         foreach ($allowed as $field) {
             if (!isset($data[$field])) {
@@ -133,19 +147,9 @@ class Users extends Api
             return;
         }
 
-        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
-            $this->call(400, "bad_request", "ID inválido", "error")->back();
-            return;
-        }
+        $user = User::find($data['id']);
 
-        $user = new User(
-            id: $data["id"],
-            name: $data["name"] ?? null,
-            photo: $data["photo"] ?? null,
-            phone: $data["phone"] ?? null
-        );
-
-        $result = $user->updateById();
+        $result = $user->update($fields);
 
         if (!$result) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
@@ -158,48 +162,39 @@ class Users extends Api
 
     public function login(array $data): void
     {
-        // Verificar se os dados de login foram fornecidos
+
         if (empty($data["email"]) || empty($data["password"])) {
             $this->call(400, "bad_request", "Credenciais inválidas", "error")->back();
             return;
         }
 
-        $user = new User();
+        $user = User::where('email', $data['email'])->first();
 
-        if (!$user->findByEmail($data["email"])) {
-            $this->call(401, "unauthorized", "Usuário não encontrado", "error")->back();
+        if (!$user || !password_verify($data["password"], $user->password)) {
+            $this->call(401, "unauthorized", "Email ou senha inválida", "error")->back();
             return;
         }
 
-        if (!password_verify($data["password"], $user->getPassword())) {
-            $this->call(401, "unauthorized", "Senha inválida", "error")->back();
-            return;
-        }
-
-        // Gerar o token JWT
         $jwt = new JWTToken();
         $token = $jwt->create([
-            "id" => $user->getId(),
-            "email" => $user->getEmail(),
-            "name" => $user->getName(),
-            "photo" => $user->getPhoto(),
-            "phone" => $user->getPhone(),
-            "id_user_type" => $user->getid_user_type()
+            "id" => $user->id,
+            "email" => $user->email,
+            "name" => $user->name,
+            "photo" => $user->photo,
+            "phone" => $user->phone,
+            "id_user_type" => $user->id_user_type
         ]);
 
-        // Retornar o token JWT na resposta
+        setcookie("token", $token, [
+            "expires" => time() + 3600,
+            "path" => "/virtus/",
+            "httponly" => true,
+            "secure" => false,
+            "samesite" => "Lax"
+        ]);
+
         $this->call(200, "success", "Login realizado com sucesso", "success")
-            ->back([
-                "token" => $token,
-                "user" => [
-                    "id" => $user->getId(),
-                    "id_user_type" => $user->getid_user_type(),
-                    "name" => $user->getName(),
-                    "email" => $user->getEmail(),
-                    "photo" => $user->getPhoto(),
-                    "phone" => $user->getPhone()
-                ]
-            ]);
+            ->back();
 
     }
 }
