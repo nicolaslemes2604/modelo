@@ -1,2 +1,25 @@
-.idea
-composer.lock
+
+# Dependências do Composer
+/vendor/
+
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Arquivos temporários
+/tmp/
+/cache/
+*.swp
+*.swo
+
+# Configurações pessoais do VS Code
+.vscode/
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini

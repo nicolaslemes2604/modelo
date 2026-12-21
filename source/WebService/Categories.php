@@ -11,7 +11,7 @@ class Categories extends Api
         $name = $data['name'] ?? null;
 
         $categoriess = $query->when($name, function ($query, $name) {
-            return $query->where('title', 'LIKE', "%$name%");
+            return $query->where('name', 'LIKE', "%$name%");
         })
             ->get();
 

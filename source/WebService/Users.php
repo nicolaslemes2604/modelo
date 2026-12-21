@@ -11,7 +11,8 @@ class Users extends Api
 {
     public function listUsers(): void
     {
-        $isAdmin = $this->auth()->isAdmin();
+        $this->auth();
+        $isAdmin = $this->isAdmin();
 
         if (!$isAdmin) {
             $this->call(403, "forbidden", "You don't have permission to list users", "error")->back();
@@ -25,7 +26,8 @@ class Users extends Api
 
     public function listUserById(array $data): void
     {
-        $isAdmin = $this->auth()->isAdmin();
+        $this->auth();
+        $isAdmin = $this->isAdmin();
         $id = $data['id'];
 
         if (!$isAdmin) {
@@ -87,7 +89,8 @@ class Users extends Api
         }
 
 
-        $isAdmin = $this->auth()->isAdmin();
+        $this->auth();
+        $isAdmin = $this->isAdmin();
 
         $isSelf = $this->isSelf($data["id"]);
 
@@ -122,7 +125,8 @@ class Users extends Api
         $allowed = ["name", "photo", "phone"];
         $fields = [];
 
-        $isAdmin = $this->auth()->isAdmin();
+        $this->auth();
+        $isAdmin = $this->isAdmin();
 
         if (!$isAdmin) {
             $this->call(403, "forbidden", "Você não tem permissão para atualizar", "error")->back();
