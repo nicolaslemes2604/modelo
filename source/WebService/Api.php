@@ -3,7 +3,7 @@
 namespace Source\WebService;
 
 use Source\Core\JWTToken;
-use Source\Models\ValueObjects\UserType;
+use Source\Models\UserType;
 
 class Api
 {
@@ -63,7 +63,8 @@ class Api
 
     protected function isAdmin(): bool
     {
-        return UserType::fromId($this->userAuth->id_user_type)->isAdmin();
+        $this->auth();
+        return (int) $this->userAuth->id_user_type === UserType::ADMIN;
     }
 
     protected function isSelf(int $userId): bool
@@ -71,4 +72,32 @@ class Api
         return $this->userAuth->id === $userId;
     }
 
+    protected function validateRequired(array $data, array $required): bool
+    {
+        foreach ($required as $field) {
+            if (!isset($data[$field]) || $data[$field] === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    protected function validateAllowed(array $data, array $allowed): array
+    {
+        $fields = [];
+        foreach ($allowed as $field) {
+            if (!isset($data[$field])) {
+                continue;
+            }
+
+            $value = trim((string) $data[$field]);
+            if ($value === "") {
+                continue;
+            }
+
+            $fields[$field] = $value;
+        }
+        return $fields;
+    }
 }

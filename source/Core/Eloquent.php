@@ -1,7 +1,6 @@
 <?php
 
 namespace Source\Core;
-//class_exists(Connect::class);
 
 use Illuminate\Database\Capsule\Manager as Capsule;
 class Eloquent
@@ -9,7 +8,6 @@ class Eloquent
 
     public static function boot(): void
     {
-        class_exists(Connect::class);
         $capsule = new Capsule;
         $capsule->addConnection([
             'driver' => 'mysql',

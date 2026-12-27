@@ -1,5 +1,5 @@
 <?php
-use Source\Models\ValueObjects\UserType;
+use Source\Models\UserType;
 use Source\Models\Collection\Book;
 
 $book = new Book();

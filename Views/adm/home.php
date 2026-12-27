@@ -1,6 +1,5 @@
 <?php
-use Source\Models\ValueObjects\UserType;
-use Source\Controllers\Auth;
+use Source\Models\UserType;
 
 $user = $this->getUser();
 if (!isset($user)) {

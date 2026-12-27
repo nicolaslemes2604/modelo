@@ -45,14 +45,18 @@ class Categories extends Api
     }
     public function createCategory(array $data)
     {
-        if (!isset($data) || empty($data)) {
+
+        $name = $data['name'] ?? null;
+        $isAdmin = $this->isAdmin();
+        if (!$name || !$isAdmin) {
             $this->call(500, "internal_server_error", "Erro ao adicionar categoria", "error")->back();
             return;
         }
 
         $category = new Category();
+        $category->fill($data);
 
-        if (!$category->createCategory($data)) {
+        if (!$category->insert()) {
             $this->call(500, "internal_server_error", "Erro ao criar categoria", "error")->back();
             return;
         }
@@ -63,13 +67,68 @@ class Categories extends Api
 
     }
 
-    public function updateCategory($id)
+    public function updateCategory(array $data)
     {
-        // Implement the logic to update a book by ID
+        $id = $data['id'] ?? null;
+        $isAdmin = $this->isAdmin();
+
+        if (!$id || !$isAdmin) {
+            $this->call(403, "forbidden", "Operação inválida", "error")->back();
+            return;
+        }
+
+        $allowed = [
+            "name",
+        ];
+
+        $fields = $this->validateAllowed($data, $allowed);
+
+        if (empty($fields)) {
+            $this->call(400, "bad_request", "Nenhum campo para atualizar", "error")->back();
+            return;
+        }
+
+        $category = Category::find($id);
+
+        if (!$category) {
+            $this->call(500, "internal_server_error", $category->getErrorMessage(), "error")->back();
+            return;
+        }
+
+        unset($data['id']);
+        $result = $category->update($fields);
+
+        if (!$result) {
+            $this->call(500, "internal_server_error", $category->getErrorMessage(), "error")->back();
+            return;
+        }
+
+        $this->call(200, "success", "Salvo com sucesso", "success")
+            ->back();
     }
 
-    public function deleteCategory()
+    public function deleteCategory(array $data): void
     {
-        // Implement the logic to delete a book
+        $id = $data['id'] ?? null;
+        $isAdmin = $this->isAdmin();
+
+        if (!$isAdmin || !$id) {
+            $this->call(403, "forbidden", "Você não tem permissão para essa operação", "error")->back();
+            return;
+        }
+
+        $category = Category::where('id', $id)->first();
+        if (!$category) {
+            $this->call(500, "internal_server_error", $category->getErrorMessage(), "error")->back();
+            return;
+        }
+        $result = $category->delete();
+        if (!$result) {
+            $this->call(500, "internal_server_error", $category->getErrorMessage(), "error")->back();
+            return;
+        }
+
+        $this->call(200, "success", "Categoria excluída com sucesso", "success")
+            ->back();
     }
 }

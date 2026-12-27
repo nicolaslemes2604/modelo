@@ -7,20 +7,18 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 
 class Category extends Model
 {
+    use SoftDeletes;
     protected $fillable = [
         'name'
     ];
 
-    public function createCategory(array $data): bool
+    public function insert(): bool
     {
-        if (empty($data)) {
-            return false;
-        }
 
-        Capsule::connection()->transaction(function () use ($data) {
+        Capsule::connection()->transaction(function () {
 
             Category::create([
-                'name' => $data['name']
+                'name' => $this->name
             ]);
 
         });

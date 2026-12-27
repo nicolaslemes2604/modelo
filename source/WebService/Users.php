@@ -3,15 +3,12 @@
 namespace Source\WebService;
 
 use Source\Models\User;
-use Source\Models\UserSoft;
-use Source\Models\ValueObjects\UserType;
 use Source\Core\JWTToken;
 
 class Users extends Api
 {
     public function listUsers(): void
     {
-        $this->auth();
         $isAdmin = $this->isAdmin();
 
         if (!$isAdmin) {
@@ -26,7 +23,6 @@ class Users extends Api
 
     public function listUserById(array $data): void
     {
-        $this->auth();
         $isAdmin = $this->isAdmin();
         $id = $data['id'];
 
@@ -54,22 +50,19 @@ class Users extends Api
 
     public function createUser(array $data)
     {
+        $this->auth();
+        $isAdmin = $this->isAdmin();
+
 
         $required = ["name", "email", "password"];
 
-        foreach ($required as $field) {
-            if (!isset($data[$field]) || trim((string) $data[$field]) === "") {
-                $this->call(400, "bad_request", "Campo obrigatório: {$field}", "error")->back();
-                return;
-            }
+        if (!$this->validateRequired($data, $required) || !$isAdmin) {
+            $this->call(500, "internal_server_error", "Erro ao cadastrar usuário", "error")->back();
+            return;
         }
 
         $user = new User();
-
-        $user->id_user_type = $data['id_user_type'];
-        $user->name = $data['name'];
-        $user->email = $data['email'];
-        $user->password = $data['password'];
+        $user->fill($data);
 
         if (!$user->insert()) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
@@ -83,28 +76,23 @@ class Users extends Api
 
     public function deleteUser(?array $data): void
     {
-        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
-            $this->call(400, "bad_request", "ID inválido", "error")->back();
-            return;
-        }
-
-
+        $id = $data['id'] ?? null;
         $this->auth();
+
         $isAdmin = $this->isAdmin();
 
-        $isSelf = $this->isSelf($data["id"]);
+        if ($id) {
 
-        if (!$isAdmin && !$isSelf) {
-            $this->call(403, "forbidden", "Você não tem permissão para excluir usuários", "error")->back();
-            return;
+            if (!$isAdmin && !$this->isSelf($id)) {
+                $this->call(403, "forbidden", "Você não tem permissão para excluir esse usuário", "error")->back();
+                return;
+            }
+
+        } else {
+            $id = $this->userAuth->id;
         }
 
-        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
-            $this->call(400, "bad_request", "ID inválido", "error")->back();
-            return;
-        }
-
-        $user = User::where('id', $data['id'])->first();
+        $user = User::where('id', $id)->first();
         $result = $user->delete();
         if (!$result) {
             $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
@@ -117,42 +105,43 @@ class Users extends Api
 
     public function updateUser(array $data): void
     {
-        if (!isset($data["id"]) || !filter_var($data["id"], FILTER_VALIDATE_INT)) {
-            $this->call(400, "bad_request", "ID inválido", "error")->back();
-            return;
-        }
+        $id = $data['id'] ?? null;
+        $this->auth();
 
         $allowed = ["name", "photo", "phone"];
         $fields = [];
 
-        $this->auth();
         $isAdmin = $this->isAdmin();
 
-        if (!$isAdmin) {
-            $this->call(403, "forbidden", "Você não tem permissão para atualizar", "error")->back();
-            return;
-        }
+        if ($id) {
 
-        foreach ($allowed as $field) {
-            if (!isset($data[$field])) {
-                continue;
+            if (!$isAdmin && !$this->isSelf($id)) {
+                $this->call(403, "forbidden", "Você não tem permissão para atualizar", "error")->back();
+                return;
             }
 
-            $value = trim((string) $data[$field]);
-            if ($value === "") {
-                continue;
-            }
+            $id = $data['id'];
 
-            $fields[$field] = $value;
+        } else {
+
+            $id = $this->userAuth->id;
         }
+
+        $fields = $this->validateAllowed($data, $allowed);
 
         if (empty($fields)) {
             $this->call(400, "bad_request", "Nenhum campo para atualizar", "error")->back();
             return;
         }
 
-        $user = User::find($data['id']);
+        $user = User::find($id);
 
+        if (!$user) {
+            $this->call(500, "internal_server_error", $user->getErrorMessage(), "error")->back();
+            return;
+        }
+
+        unset($data['id']);
         $result = $user->update($fields);
 
         if (!$result) {
@@ -166,8 +155,7 @@ class Users extends Api
 
     public function login(array $data): void
     {
-
-        if (empty($data["email"]) || empty($data["password"])) {
+        if (!isset($data['email'], $data['password'])) {
             $this->call(400, "bad_request", "Credenciais inválidas", "error")->back();
             return;
         }

@@ -2,7 +2,8 @@
 namespace Source\Controllers;
 
 use Source\Core\JWTToken;
-use Source\Models\ValueObjects\UserType;
+use Source\Models\UserType;
+use Source\Models\User;
 
 class Auth
 {
@@ -12,22 +13,23 @@ class Auth
     {
         $this->validateToken();
     }
-    protected function validateToken(): void
+    protected function validateToken(): ?object
     {
         $token = $_COOKIE['token'] ?? null;
 
         if (!$token) {
-            return;
+            return null;
         }
 
         $jwt = new JWTToken();
         $decoded = $jwt->decode($token);
 
         if (!$decoded) {
-            return;
+            return null;
         }
 
         $this->setUser($decoded->data);
+        return $this->getUser();
     }
     public function login()
     {
@@ -35,46 +37,23 @@ class Auth
     }
     protected function setUser(?object $user)
     {
-        $this->user = $user;
+        $this->user = isset($user->id) ? User::find($user->id) : null;
     }
 
-    public function getUser()
+    public function getUser(): ?object
     {
         return $this->user;
     }
-    public function home()
+    public function home(): void
     {
-        $this->validateAuth();
-
-        if ($this->isAdmin()) {
-            header('Location: /virtus/adm/home');
-            exit();
+        if (!$this->user) {
+            header('Location: /virtus/login');
+            return;
+        }
+        if ($this->user->isAdmin()) {
+            require __DIR__ . "/../../Views/adm/home.php";
+            return;
         }
         require __DIR__ . "/../../Views/home.php";
-    }
-    public function admHome()
-    {
-        $this->validateAuth();
-
-        if (!$this->isAdmin()) {
-            header('Location: /virtus/home');
-            exit();
-        }
-        require __DIR__ . "/../../Views/adm/home.php";
-
-    }
-    protected function isAdmin(): bool
-    {
-        if (!$this->getUser()) {
-            return false;
-        }
-        return $this->getUser()->id_user_type === UserType::ADMIN;
-    }
-    protected function validateAuth(): void
-    {
-        if (!$this->getUser()) {
-            header('Location: /virtus/login');
-            exit();
-        }
     }
 }

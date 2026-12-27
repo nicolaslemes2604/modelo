@@ -21,26 +21,24 @@ class Book extends Model
         'synopsis',
     ];
 
-    public function createBook(array $data): bool
+    public function insert(): bool
     {
-        if (empty($data)) {
-            return false;
-        }
-        $category = Categories::find((int) ($data['id_category'] ?? 0));
 
-        Capsule::connection()->transaction(function () use ($data, $category) {
+        $category = Category::find((int) ($this->id_category ?? 0));
+
+        Capsule::connection()->transaction(function () use ($category) {
 
             $book = Book::create([
-                'title' => $data['title'],
-                'isbn' => $data['isbn'],
-                'synopsis' => $data['synopsis'],
-                'publisher' => $data['publisher'],
-                'publication_year' => $data['publication_year'],
-                'edition' => $data['edition']
+                'title' => $this->title,
+                'isbn' => $this->isbn,
+                'publisher' => $this->publisher,
+                'publication_year' => $this->publication_year,
+                'edition' => $this->edition,
+                'synopsis' => $this->synopsis
             ]);
 
             $book->category()->associate($category);
-            $book->authors()->sync($data['authors']);
+            $book->authors()->sync($this->authors);
             $book->save();
 
         });

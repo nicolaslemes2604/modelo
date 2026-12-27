@@ -4,6 +4,7 @@ namespace Source\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Source\Models\UserType;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 class User extends Model
@@ -51,7 +52,7 @@ class User extends Model
 
         try {
             $user = User::create([
-                'id_user_type' => $this->id_user_type,
+                'id_user_type' => UserType::COMMON,
                 'name' => $this->name,
                 'email' => $this->email,
                 'password' => $this->password,
@@ -67,6 +68,15 @@ class User extends Model
             $this->errorMessage = "Erro ao inserir usuário: {$e->getMessage()}";
             return false;
         }
+    }
+
+    public function isAdmin(): bool
+    {
+        return (int) $this->id_user_type === UserType::ADMIN;
+    }
+    public function userType()
+    {
+        return $this->belongsTo(UserType::class, 'user_type_id');
     }
 
 }
